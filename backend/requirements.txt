@@ -16,11 +16,7 @@ bcrypt==4.1.2
 # HTTP & Crawling
 httpx==0.26.0
 beautifulsoup4==4.12.3
-lxml==5.1.0
-
-# Document Parsing
-pymupdf==1.23.21
-# python-hwp  # 필요 시 별도 설치
+lxml
 
 # AI
 anthropic==0.18.1
@@ -35,9 +31,8 @@ python-dotenv==1.0.1
 email-validator==2.1.0
 
 # Testing
-pytest==8.0.0
+pytest==7.4.4
 pytest-asyncio==0.23.4
-httpx==0.26.0
 
 # Dev tools
 black==24.1.1
