@@ -4,7 +4,8 @@ load_dotenv()
 
 client = anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
 
-pdf_path = "{공고문(PDF)}_구미인의50년공공임대주택예비입주자모집공고문(2025.12.05.공고).pdf"
+pdf_path = r"C:\다운로드경로\2025년_장기미임대매입임대주택수시입주자모집공고문_2025_11_28__.pdf"
+
 with open(pdf_path, "rb") as f:
     pdf_content = f.read()
 
