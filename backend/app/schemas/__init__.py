@@ -29,3 +29,9 @@ __all__ = [
     "RefreshTokenRequest",
     "PasswordChangeRequest",
 ]
+from .announcement import (
+    AnnouncementCreate,
+    AnnouncementResponse,
+    AnnouncementListItem,
+    AnnouncementListResponse
+)

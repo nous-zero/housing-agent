@@ -1,0 +1,151 @@
+.announcement-detail {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.back-btn {
+  background: none;
+  border: none;
+  color: #2E74B5;
+  font-size: 16px;
+  cursor: pointer;
+  margin-bottom: 20px;
+  padding: 5px 0;
+}
+
+.back-btn:hover {
+  text-decoration: underline;
+}
+
+.detail-header {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.badge {
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.badge.국민임대 { background: #E3F2FD; color: #1565C0; }
+.badge.행복주택 { background: #E8F5E9; color: #2E7D32; }
+.badge.공공임대 { background: #FFF3E0; color: #EF6C00; }
+.badge.영구임대 { background: #F3E5F5; color: #7B1FA2; }
+.badge.전세임대 { background: #E0F7FA; color: #00838F; }
+.badge.공공분양 { background: #FCE4EC; color: #C2185B; }
+
+.status {
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.status.active {
+  background: #E8F5E9;
+  color: #2E7D32;
+}
+
+.status.closed {
+  background: #FFEBEE;
+  color: #C62828;
+}
+
+.announcement-detail h1 {
+  font-size: 24px;
+  color: #333;
+  margin-bottom: 30px;
+  line-height: 1.4;
+}
+
+.info-section {
+  background: white;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  padding: 25px;
+  margin-bottom: 20px;
+}
+
+.info-section h2 {
+  font-size: 18px;
+  color: #333;
+  margin-bottom: 20px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #2E74B5;
+}
+
+.info-section table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.info-section th,
+.info-section td {
+  padding: 12px 15px;
+  text-align: left;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.info-section th {
+  width: 140px;
+  color: #666;
+  font-weight: 500;
+  background: #f9f9f9;
+}
+
+.info-section td {
+  color: #333;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 15px;
+  margin-top: 30px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  padding: 14px 28px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn.primary {
+  background: #2E74B5;
+  color: white;
+  border: none;
+}
+
+.btn.primary:hover {
+  background: #1F4E79;
+}
+
+.btn.secondary {
+  background: white;
+  color: #2E74B5;
+  border: 2px solid #2E74B5;
+}
+
+.btn.secondary:hover {
+  background: #E3F2FD;
+}
+
+.loading, .error {
+  text-align: center;
+  padding: 50px;
+  font-size: 18px;
+  color: #666;
+}
+
+.error {
+  color: #C62828;
+}
