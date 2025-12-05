@@ -15,7 +15,7 @@ print(f"PDF 크기: {file_size:.2f} MB")
 
 start_time = time.time()
 message = client.messages.create(
-    model="claude-haiku-4-5-20241022",
+    model="claude-3-5-haiku-20241022",
     max_tokens=4096,
     messages=[{"role": "user", "content": [
         {"type": "document", "source": {"type": "base64", "media_type": "application/pdf", "data": pdf_base64}},
