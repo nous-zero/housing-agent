@@ -79,3 +79,5 @@ async def root():
 async def health_check():
     """헬스 체크 엔드포인트"""
     return {"status": "healthy"}
+
+# 테스트 주석 - 자동 push 테스트
