@@ -4,7 +4,7 @@ load_dotenv()
 
 client = anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
 
-pdf_path = "1.비분양전환형든든전세주택입주자모집공고문.pdf"
+pdf_path = "주택공개 안내문_e편한세상강동프레스티지원(장기전세주택2).pdf"
 with open(pdf_path, "rb") as f:
     pdf_content = f.read()
 
