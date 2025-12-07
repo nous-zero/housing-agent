@@ -2,14 +2,18 @@
  * ProfileFormExtended.js
  * 공공임대주택 AI 매칭 서비스 - 확장 프로필 입력 폼
  * 
- * 버전: 3.0
+ * 버전: 4.0
  * 수정일: 2025-12-07
  * 
- * 개선사항:
+ * 개선사항 (v4.0):
+ * - Step 순서 변경: 가구원(2) → 소득(3) (소득분위 계산에 가구원수 필요)
+ * - 소득분위 자동 계산 개선 (가구원 수 반영)
+ * - Step 3에 가구원 수 표시 추가
+ * 
+ * 이전 버전 (v3.0):
  * - 범용 데이터 정제 함수 적용 (빈 값 → null 자동 변환)
  * - 소득분위 자동 계산 (월소득 + 가구원수 기준)
  * - 시/군/구 드롭다운 선택 (텍스트 입력 오류 방지)
- * - ESLint 경고 해결
  * 
  * 저장 경로: C:\Project\housing-agent\frontend\src\pages\ProfileFormExtended.js
  */
@@ -251,108 +255,7 @@ const StepBasicInfo = ({ formData, setFormData, errors }) => (
   </div>
 );
 
-// Step 2: 소득/자산 정보 (자동 계산 포함)
-const StepIncomeInfo = ({ formData, setFormData }) => {
-  const householdCount = formData.household_members?.total_count || 1;
-  const monthlyIncome = formData.monthly_income || 0;
-  
-  // 소득분위 자동 계산
-  const calculatedLevel = calculateIncomeLevel(monthlyIncome, householdCount);
-  
-  // 월소득 변경 시 소득분위 자동 업데이트
-  const handleIncomeChange = (value) => {
-    const income = parseInt(value) || 0;
-    const newLevel = calculateIncomeLevel(income, householdCount);
-    setFormData({
-      ...formData, 
-      monthly_income: income,
-      income_level: newLevel
-    });
-  };
-  
-  return (
-    <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-white mb-6">
-        <span className="text-emerald-400">02</span> 소득 및 자산 정보
-      </h2>
-      
-      {/* 월소득 입력 → 자동 계산 */}
-      <div>
-        <label className={styles.label}>월평균 소득 (만원) *</label>
-        <input
-          type="number"
-          className={styles.input}
-          placeholder="300"
-          value={formData.monthly_income || ''}
-          onChange={(e) => handleIncomeChange(e.target.value)}
-        />
-        <p className="mt-1 text-xs text-white/50">세전 기준, 가구 전체 합산 (배우자 소득 포함)</p>
-        
-        {/* 자동 계산된 소득분위 표시 */}
-        {calculatedLevel && (
-          <div className={styles.calculatedBox}>
-            <p className="font-semibold">📊 자동 계산된 소득분위: {calculatedLevel}분위</p>
-            <p className="text-xs mt-1 opacity-80">{getIncomeLevelDescription(calculatedLevel)}</p>
-            <p className="text-xs mt-1 opacity-60">
-              * 가구원 {householdCount}인 기준 중위소득 대비 계산됨
-            </p>
-          </div>
-        )}
-      </div>
-      
-      <div>
-        <label className={styles.label}>총 자산 (만원)</label>
-        <input
-          type="number"
-          className={styles.input}
-          placeholder="5000"
-          value={formData.total_assets || ''}
-          onChange={(e) => setFormData({...formData, total_assets: parseInt(e.target.value) || 0})}
-        />
-        <p className="mt-1 text-xs text-white/50">부동산, 금융자산, 자동차 등 합산</p>
-      </div>
-      
-      <div>
-        <label className={styles.label}>주택 소유 여부</label>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-3">
-          {HOUSING_TYPES.map((type) => (
-            <label
-              key={type.value}
-              className={`flex items-center p-4 rounded-xl cursor-pointer transition-all ${
-                formData.housing_status === type.value
-                  ? 'bg-emerald-500/20 border-emerald-500'
-                  : 'bg-white/5 border-white/20'
-              } border`}
-            >
-              <input
-                type="radio"
-                name="housing_status"
-                value={type.value}
-                checked={formData.housing_status === type.value}
-                onChange={(e) => setFormData({...formData, housing_status: e.target.value})}
-                className="sr-only"
-              />
-              <span className="text-white">{type.label}</span>
-            </label>
-          ))}
-        </div>
-      </div>
-      
-      <div>
-        <label className={styles.label}>청약통장 가입 기간 (개월)</label>
-        <input
-          type="number"
-          className={styles.input}
-          placeholder="24"
-          value={formData.subscription_months || ''}
-          onChange={(e) => setFormData({...formData, subscription_months: parseInt(e.target.value) || 0})}
-        />
-      </div>
-    </div>
-  );
-};
-
-// Step 3: 가구원 정보
+// Step 2: 가구원 정보 (순서 변경: 소득분위 계산에 필요)
 const StepHouseholdInfo = ({ formData, setFormData }) => {
   const updateHousehold = (field, value) => {
     const newHousehold = {
@@ -381,8 +284,11 @@ const StepHouseholdInfo = ({ formData, setFormData }) => {
   return (
     <div className="space-y-6">
       <h2 className="text-2xl font-bold text-white mb-6">
-        <span className="text-emerald-400">03</span> 가구원 정보
+        <span className="text-emerald-400">02</span> 가구원 정보
       </h2>
+      <p className="text-white/60 text-sm -mt-4 mb-6">
+        💡 가구원 수에 따라 소득분위가 자동 계산됩니다
+      </p>
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
@@ -482,6 +388,112 @@ const StepHouseholdInfo = ({ formData, setFormData }) => {
           />
         </div>
       )}
+    </div>
+  );
+};
+
+// Step 3: 소득/자산 정보 (순서 변경됨)
+const StepIncomeInfo = ({ formData, setFormData }) => {
+  const householdCount = formData.household_members?.total_count || 1;
+  const monthlyIncome = formData.monthly_income || 0;
+  
+  // 소득분위 자동 계산
+  const calculatedLevel = calculateIncomeLevel(monthlyIncome, householdCount);
+  
+  // 월소득 변경 시 소득분위 자동 업데이트
+  const handleIncomeChange = (value) => {
+    const income = parseInt(value) || 0;
+    const newLevel = calculateIncomeLevel(income, householdCount);
+    setFormData({
+      ...formData, 
+      monthly_income: income,
+      income_level: newLevel
+    });
+  };
+  
+  return (
+    <div className="space-y-6">
+      <h2 className="text-2xl font-bold text-white mb-6">
+        <span className="text-emerald-400">03</span> 소득 및 자산 정보
+      </h2>
+      
+      {/* 가구원 수 표시 */}
+      <div className="p-3 bg-blue-500/20 border border-blue-500/50 rounded-lg text-blue-300 text-sm mb-4">
+        👨‍👩‍👧‍👦 현재 가구원 수: <strong>{householdCount}인</strong> (이전 단계에서 입력됨)
+      </div>
+      
+      {/* 월소득 입력 → 자동 계산 */}
+      <div>
+        <label className={styles.label}>월평균 소득 (만원) *</label>
+        <input
+          type="number"
+          className={styles.input}
+          placeholder="300"
+          value={formData.monthly_income || ''}
+          onChange={(e) => handleIncomeChange(e.target.value)}
+        />
+        <p className="mt-1 text-xs text-white/50">세전 기준, 가구 전체 합산 (배우자 소득 포함)</p>
+        
+        {/* 자동 계산된 소득분위 표시 */}
+        {calculatedLevel && (
+          <div className={styles.calculatedBox}>
+            <p className="font-semibold">📊 자동 계산된 소득분위: {calculatedLevel}분위</p>
+            <p className="text-xs mt-1 opacity-80">{getIncomeLevelDescription(calculatedLevel)}</p>
+            <p className="text-xs mt-1 opacity-60">
+              * 가구원 {householdCount}인 기준 중위소득 대비 계산됨
+            </p>
+          </div>
+        )}
+      </div>
+      
+      <div>
+        <label className={styles.label}>총 자산 (만원)</label>
+        <input
+          type="number"
+          className={styles.input}
+          placeholder="5000"
+          value={formData.total_assets || ''}
+          onChange={(e) => setFormData({...formData, total_assets: parseInt(e.target.value) || 0})}
+        />
+        <p className="mt-1 text-xs text-white/50">부동산, 금융자산, 자동차 등 합산</p>
+      </div>
+      
+      <div>
+        <label className={styles.label}>주택 소유 여부</label>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-3">
+          {HOUSING_TYPES.map((type) => (
+            <label
+              key={type.value}
+              className={`flex items-center p-4 rounded-xl cursor-pointer transition-all ${
+                formData.housing_status === type.value
+                  ? 'bg-emerald-500/20 border-emerald-500'
+                  : 'bg-white/5 border-white/20'
+              } border`}
+            >
+              <input
+                type="radio"
+                name="housing_status"
+                value={type.value}
+                checked={formData.housing_status === type.value}
+                onChange={(e) => setFormData({...formData, housing_status: e.target.value})}
+                className="sr-only"
+              />
+              <span className="text-white">{type.label}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+      
+      <div>
+        <label className={styles.label}>청약통장 가입 기간 (개월)</label>
+        <input
+          type="number"
+          className={styles.input}
+          placeholder="24"
+          value={formData.subscription_months || ''}
+          onChange={(e) => setFormData({...formData, subscription_months: parseInt(e.target.value) || 0})}
+        />
+      </div>
     </div>
   );
 };
@@ -870,15 +882,15 @@ const ProfileFormExtended = () => {
     }
   };
   
-  // 단계별 컴포넌트 렌더링
+  // 단계별 컴포넌트 렌더링 (순서 변경: 가구원 → 소득)
   const renderStepContent = () => {
     switch (currentStep) {
       case 1:
         return <StepBasicInfo formData={formData} setFormData={setFormData} errors={errors} />;
       case 2:
-        return <StepIncomeInfo formData={formData} setFormData={setFormData} />;
-      case 3:
         return <StepHouseholdInfo formData={formData} setFormData={setFormData} />;
+      case 3:
+        return <StepIncomeInfo formData={formData} setFormData={setFormData} />;
       case 4:
         return <StepLocationPreference formData={formData} setFormData={setFormData} />;
       case 5:
