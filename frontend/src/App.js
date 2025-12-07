@@ -1,21 +1,28 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Link, useNavigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
 import AnnouncementList from './pages/AnnouncementList';
 import AnnouncementDetail from './pages/AnnouncementDetail';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Profile from './pages/Profile';
 import Recommendations from './pages/Recommendations';
+import ProfileFormExtended from './pages/ProfileFormExtended';
 import './App.css';
 
 function Navigation() {
-  const navigate = useNavigate();
   const [user, setUser] = useState(null);
 
   useEffect(() => {
-    const savedUser = localStorage.getItem('user');
-    if (savedUser) {
-      setUser(JSON.parse(savedUser));
+    try {
+      const savedUser = localStorage.getItem('user');
+      // savedUser가 존재하고, "undefined" 문자열이 아닐 때만 파싱
+      if (savedUser && savedUser !== 'undefined' && savedUser !== 'null') {
+        setUser(JSON.parse(savedUser));
+      }
+    } catch (error) {
+      console.error('사용자 정보 로드 실패:', error);
+      // 잘못된 데이터 정리
+      localStorage.removeItem('user');
     }
   }, []);
 
@@ -35,6 +42,7 @@ function Navigation() {
           <>
             <Link to="/recommendations">AI 추천</Link>
             <Link to="/profile">내 프로필</Link>
+            <Link to="/profile/edit">프로필 수정</Link>
             <span className="user-name">{user.name}님</span>
             <button onClick={handleLogout} className="nav-btn">로그아웃</button>
           </>
@@ -62,6 +70,8 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/profile/edit" element={<ProfileFormExtended />} />
+            <Route path="/profile/edit/:id" element={<ProfileFormExtended />} />
             <Route path="/recommendations" element={<Recommendations />} />
           </Routes>
         </main>

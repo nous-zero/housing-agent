@@ -1,18 +1,90 @@
 /**
- * ProfileFormExtended.jsx
+ * ProfileFormExtended.js
  * 공공임대주택 AI 매칭 서비스 - 확장 프로필 입력 폼
  * 
- * 생성일: 2025-12-07
- * 목적: profiles 테이블 32개 컬럼에 맞춘 다단계 입력 폼
+ * 버전: 3.0
+ * 수정일: 2025-12-07
  * 
- * 적용 방법:
- * 1. 이 파일을 frontend/src/pages/ProfileFormExtended.jsx 에 저장
- * 2. App.jsx에서 라우트 추가: <Route path="/profile/edit" element={<ProfileFormExtended />} />
- * 3. 저장 후 docs/ 폴더에 복사하면 Git 자동 연동됨 (30초 내 Watchdog 감지)
+ * 개선사항:
+ * - 범용 데이터 정제 함수 적용 (빈 값 → null 자동 변환)
+ * - 소득분위 자동 계산 (월소득 + 가구원수 기준)
+ * - 시/군/구 드롭다운 선택 (텍스트 입력 오류 방지)
+ * - ESLint 경고 해결
+ * 
+ * 저장 경로: C:\Project\housing-agent\frontend\src\pages\ProfileFormExtended.js
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+
+// ========================================
+// 유틸리티 함수 (인라인 - 나중에 utils.js로 분리 가능)
+// ========================================
+
+/**
+ * 빈 값을 null로 변환 (재귀적)
+ */
+const cleanData = (obj) => {
+  if (obj === null || obj === undefined) return null;
+  if (typeof obj === 'string') {
+    const trimmed = obj.trim();
+    return trimmed === '' ? null : trimmed;
+  }
+  if (typeof obj === 'number') return isNaN(obj) ? null : obj;
+  if (typeof obj === 'boolean') return obj;
+  if (Array.isArray(obj)) return obj.map(item => cleanData(item));
+  if (obj instanceof Date) return obj;
+  if (typeof obj === 'object') {
+    const cleaned = {};
+    for (const [key, value] of Object.entries(obj)) {
+      cleaned[key] = cleanData(value);
+    }
+    return cleaned;
+  }
+  return obj;
+};
+
+/**
+ * 소득분위 자동 계산 (2024년 기준 중위소득)
+ */
+const calculateIncomeLevel = (monthlyIncome, householdSize = 1) => {
+  if (!monthlyIncome || monthlyIncome <= 0) return null;
+  
+  const medianIncome = {
+    1: 222, 2: 368, 3: 471, 4: 572, 5: 669, 6: 761, 7: 851
+  };
+  
+  const size = Math.min(Math.max(householdSize, 1), 7);
+  const median = medianIncome[size];
+  const ratio = (monthlyIncome / median) * 100;
+  
+  if (ratio <= 30) return 1;
+  if (ratio <= 40) return 2;
+  if (ratio <= 50) return 3;
+  if (ratio <= 60) return 4;
+  if (ratio <= 70) return 5;
+  if (ratio <= 80) return 6;
+  if (ratio <= 100) return 7;
+  if (ratio <= 120) return 8;
+  if (ratio <= 150) return 9;
+  return 10;
+};
+
+const getIncomeLevelDescription = (level) => {
+  const descriptions = {
+    1: '1분위 (중위소득 30% 이하) - 기초생활수급자',
+    2: '2분위 (중위소득 31~40%)',
+    3: '3분위 (중위소득 41~50%)',
+    4: '4분위 (중위소득 51~60%)',
+    5: '5분위 (중위소득 61~70%)',
+    6: '6분위 (중위소득 71~80%)',
+    7: '7분위 (중위소득 81~100%)',
+    8: '8분위 (중위소득 101~120%)',
+    9: '9분위 (중위소득 121~150%)',
+    10: '10분위 (중위소득 150% 초과)',
+  };
+  return descriptions[level] || '';
+};
 
 // ========================================
 // 상수 정의
@@ -24,18 +96,40 @@ const SIDO_LIST = [
   '경상남도', '제주특별자치도'
 ];
 
-const INCOME_LEVELS = [
-  { value: 1, label: '1분위 (하위 10%)' },
-  { value: 2, label: '2분위 (하위 20%)' },
-  { value: 3, label: '3분위 (하위 30%)' },
-  { value: 4, label: '4분위 (하위 40%)' },
-  { value: 5, label: '5분위 (하위 50%)' },
-  { value: 6, label: '6분위 (하위 60%)' },
-  { value: 7, label: '7분위 (하위 70%)' },
-  { value: 8, label: '8분위 (하위 80%)' },
-  { value: 9, label: '9분위 (하위 90%)' },
-  { value: 10, label: '10분위 (상위 10%)' },
-];
+const SIGUNGU_MAP = {
+  '서울특별시': [
+    '강남구', '강동구', '강북구', '강서구', '관악구', '광진구', '구로구', '금천구',
+    '노원구', '도봉구', '동대문구', '동작구', '마포구', '서대문구', '서초구', '성동구',
+    '성북구', '송파구', '양천구', '영등포구', '용산구', '은평구', '종로구', '중구', '중랑구'
+  ],
+  '부산광역시': [
+    '강서구', '금정구', '기장군', '남구', '동구', '동래구', '부산진구', '북구',
+    '사상구', '사하구', '서구', '수영구', '연제구', '영도구', '중구', '해운대구'
+  ],
+  '대구광역시': ['남구', '달서구', '달성군', '동구', '북구', '서구', '수성구', '중구', '군위군'],
+  '인천광역시': ['강화군', '계양구', '남동구', '동구', '미추홀구', '부평구', '서구', '연수구', '옹진군', '중구'],
+  '광주광역시': ['광산구', '남구', '동구', '북구', '서구'],
+  '대전광역시': ['대덕구', '동구', '서구', '유성구', '중구'],
+  '울산광역시': ['남구', '동구', '북구', '울주군', '중구'],
+  '세종특별자치시': ['세종시'],
+  '경기도': [
+    '가평군', '고양시', '과천시', '광명시', '광주시', '구리시', '군포시', '김포시',
+    '남양주시', '동두천시', '부천시', '성남시', '수원시', '시흥시', '안산시', '안성시',
+    '안양시', '양주시', '양평군', '여주시', '연천군', '오산시', '용인시', '의왕시',
+    '의정부시', '이천시', '파주시', '평택시', '포천시', '하남시', '화성시'
+  ],
+  '강원특별자치도': [
+    '강릉시', '고성군', '동해시', '삼척시', '속초시', '양구군', '양양군', '영월군',
+    '원주시', '인제군', '정선군', '철원군', '춘천시', '태백시', '평창군', '홍천군', '화천군', '횡성군'
+  ],
+  '충청북도': ['괴산군', '단양군', '보은군', '영동군', '옥천군', '음성군', '제천시', '증평군', '진천군', '청주시', '충주시'],
+  '충청남도': ['계룡시', '공주시', '금산군', '논산시', '당진시', '보령시', '부여군', '서산시', '서천군', '아산시', '예산군', '천안시', '청양군', '태안군', '홍성군'],
+  '전북특별자치도': ['고창군', '군산시', '김제시', '남원시', '무주군', '부안군', '순창군', '완주군', '익산시', '임실군', '장수군', '전주시', '정읍시', '진안군'],
+  '전라남도': ['강진군', '고흥군', '곡성군', '광양시', '구례군', '나주시', '담양군', '목포시', '무안군', '보성군', '순천시', '신안군', '여수시', '영광군', '영암군', '완도군', '장성군', '장흥군', '진도군', '함평군', '해남군', '화순군'],
+  '경상북도': ['경산시', '경주시', '고령군', '구미시', '김천시', '문경시', '봉화군', '상주시', '성주군', '안동시', '영덕군', '영양군', '영주시', '영천시', '예천군', '울릉군', '울진군', '의성군', '청도군', '청송군', '칠곡군', '포항시'],
+  '경상남도': ['거제시', '거창군', '고성군', '김해시', '남해군', '밀양시', '사천시', '산청군', '양산시', '의령군', '진주시', '창녕군', '창원시', '통영시', '하동군', '함안군', '함양군', '합천군'],
+  '제주특별자치도': ['서귀포시', '제주시']
+};
 
 const HOUSING_TYPES = [
   { value: 'homeless', label: '무주택자' },
@@ -55,7 +149,7 @@ const SPECIAL_CATEGORIES = [
 ];
 
 // ========================================
-// 스타일 정의 (TailwindCSS 클래스)
+// 스타일 정의
 // ========================================
 const styles = {
   container: "min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900",
@@ -72,7 +166,8 @@ const styles = {
     inactive: "w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white/50",
   },
   checkbox: "w-5 h-5 rounded bg-white/10 border-white/30 text-emerald-500 focus:ring-emerald-500/50",
-  select: "w-full px-4 py-3 bg-white/5 border border-white/20 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 appearance-none cursor-pointer",
+  select: "w-full px-4 py-3 bg-slate-800 border border-white/20 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 cursor-pointer",
+  calculatedBox: "mt-2 p-3 bg-emerald-500/20 border border-emerald-500/50 rounded-lg text-emerald-300 text-sm",
 };
 
 // ========================================
@@ -100,7 +195,7 @@ const StepBasicInfo = ({ formData, setFormData, errors }) => (
       </div>
       
       <div>
-        <label className={styles.label}>생년월일 *</label>
+        <label className={styles.label}>생년월일</label>
         <input
           type="date"
           className={styles.input}
@@ -156,41 +251,53 @@ const StepBasicInfo = ({ formData, setFormData, errors }) => (
   </div>
 );
 
-// Step 2: 소득/자산 정보
-const StepIncomeInfo = ({ formData, setFormData }) => (
-  <div className="space-y-6">
-    <h2 className="text-2xl font-bold text-white mb-6">
-      <span className="text-emerald-400">02</span> 소득 및 자산 정보
-    </h2>
-    
-    <div>
-      <label className={styles.label}>소득분위 *</label>
-      <p className="text-sm text-white/60 mb-3">
-        건강보험료 기준 소득분위입니다. 모르시면 국민건강보험공단에서 확인하세요.
-      </p>
-      <select
-        className={styles.select}
-        value={formData.income_level || ''}
-        onChange={(e) => setFormData({...formData, income_level: parseInt(e.target.value)})}
-      >
-        <option value="">선택하세요</option>
-        {INCOME_LEVELS.map((level) => (
-          <option key={level.value} value={level.value}>{level.label}</option>
-        ))}
-      </select>
-    </div>
-    
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+// Step 2: 소득/자산 정보 (자동 계산 포함)
+const StepIncomeInfo = ({ formData, setFormData }) => {
+  const householdCount = formData.household_members?.total_count || 1;
+  const monthlyIncome = formData.monthly_income || 0;
+  
+  // 소득분위 자동 계산
+  const calculatedLevel = calculateIncomeLevel(monthlyIncome, householdCount);
+  
+  // 월소득 변경 시 소득분위 자동 업데이트
+  const handleIncomeChange = (value) => {
+    const income = parseInt(value) || 0;
+    const newLevel = calculateIncomeLevel(income, householdCount);
+    setFormData({
+      ...formData, 
+      monthly_income: income,
+      income_level: newLevel
+    });
+  };
+  
+  return (
+    <div className="space-y-6">
+      <h2 className="text-2xl font-bold text-white mb-6">
+        <span className="text-emerald-400">02</span> 소득 및 자산 정보
+      </h2>
+      
+      {/* 월소득 입력 → 자동 계산 */}
       <div>
-        <label className={styles.label}>월평균 소득 (만원)</label>
+        <label className={styles.label}>월평균 소득 (만원) *</label>
         <input
           type="number"
           className={styles.input}
           placeholder="300"
           value={formData.monthly_income || ''}
-          onChange={(e) => setFormData({...formData, monthly_income: parseInt(e.target.value) || 0})}
+          onChange={(e) => handleIncomeChange(e.target.value)}
         />
-        <p className="mt-1 text-xs text-white/50">세전 기준, 가구 전체 합산</p>
+        <p className="mt-1 text-xs text-white/50">세전 기준, 가구 전체 합산 (배우자 소득 포함)</p>
+        
+        {/* 자동 계산된 소득분위 표시 */}
+        {calculatedLevel && (
+          <div className={styles.calculatedBox}>
+            <p className="font-semibold">📊 자동 계산된 소득분위: {calculatedLevel}분위</p>
+            <p className="text-xs mt-1 opacity-80">{getIncomeLevelDescription(calculatedLevel)}</p>
+            <p className="text-xs mt-1 opacity-60">
+              * 가구원 {householdCount}인 기준 중위소득 대비 계산됨
+            </p>
+          </div>
+        )}
       </div>
       
       <div>
@@ -204,57 +311,69 @@ const StepIncomeInfo = ({ formData, setFormData }) => (
         />
         <p className="mt-1 text-xs text-white/50">부동산, 금융자산, 자동차 등 합산</p>
       </div>
-    </div>
-    
-    <div>
-      <label className={styles.label}>주택 소유 여부</label>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-3">
-        {HOUSING_TYPES.map((type) => (
-          <label
-            key={type.value}
-            className={`flex items-center p-4 rounded-xl cursor-pointer transition-all ${
-              formData.housing_status === type.value
-                ? 'bg-emerald-500/20 border-emerald-500'
-                : 'bg-white/5 border-white/20'
-            } border`}
-          >
-            <input
-              type="radio"
-              name="housing_status"
-              value={type.value}
-              checked={formData.housing_status === type.value}
-              onChange={(e) => setFormData({...formData, housing_status: e.target.value})}
-              className="sr-only"
-            />
-            <span className="text-white">{type.label}</span>
-          </label>
-        ))}
+      
+      <div>
+        <label className={styles.label}>주택 소유 여부</label>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-3">
+          {HOUSING_TYPES.map((type) => (
+            <label
+              key={type.value}
+              className={`flex items-center p-4 rounded-xl cursor-pointer transition-all ${
+                formData.housing_status === type.value
+                  ? 'bg-emerald-500/20 border-emerald-500'
+                  : 'bg-white/5 border-white/20'
+              } border`}
+            >
+              <input
+                type="radio"
+                name="housing_status"
+                value={type.value}
+                checked={formData.housing_status === type.value}
+                onChange={(e) => setFormData({...formData, housing_status: e.target.value})}
+                className="sr-only"
+              />
+              <span className="text-white">{type.label}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+      
+      <div>
+        <label className={styles.label}>청약통장 가입 기간 (개월)</label>
+        <input
+          type="number"
+          className={styles.input}
+          placeholder="24"
+          value={formData.subscription_months || ''}
+          onChange={(e) => setFormData({...formData, subscription_months: parseInt(e.target.value) || 0})}
+        />
       </div>
     </div>
-    
-    <div>
-      <label className={styles.label}>청약통장 가입 기간 (개월)</label>
-      <input
-        type="number"
-        className={styles.input}
-        placeholder="24"
-        value={formData.subscription_months || ''}
-        onChange={(e) => setFormData({...formData, subscription_months: parseInt(e.target.value) || 0})}
-      />
-    </div>
-  </div>
-);
+  );
+};
 
 // Step 3: 가구원 정보
 const StepHouseholdInfo = ({ formData, setFormData }) => {
   const updateHousehold = (field, value) => {
-    setFormData({
-      ...formData,
-      household_members: {
-        ...formData.household_members,
-        [field]: value
-      }
-    });
+    const newHousehold = {
+      ...formData.household_members,
+      [field]: value
+    };
+    
+    // 가구원 수 변경 시 소득분위 재계산
+    if (field === 'total_count' && formData.monthly_income) {
+      const newLevel = calculateIncomeLevel(formData.monthly_income, value);
+      setFormData({
+        ...formData,
+        household_members: newHousehold,
+        income_level: newLevel
+      });
+    } else {
+      setFormData({
+        ...formData,
+        household_members: newHousehold
+      });
+    }
   };
   
   const household = formData.household_members || {};
@@ -277,6 +396,7 @@ const StepHouseholdInfo = ({ formData, setFormData }) => {
             value={household.total_count || ''}
             onChange={(e) => updateHousehold('total_count', parseInt(e.target.value) || 1)}
           />
+          <p className="mt-1 text-xs text-white/50">소득분위 계산에 반영됩니다</p>
         </div>
         
         <div>
@@ -352,7 +472,7 @@ const StepHouseholdInfo = ({ formData, setFormData }) => {
       
       {/* 혼인 날짜 (신혼부부 선택 시) */}
       {household.newlywed_status && (
-        <div className="animate-fadeIn">
+        <div>
           <label className={styles.label}>혼인 신고일</label>
           <input
             type="date"
@@ -366,21 +486,56 @@ const StepHouseholdInfo = ({ formData, setFormData }) => {
   );
 };
 
-// Step 4: 희망 지역
+// Step 4: 희망 지역 (드롭다운 선택)
 const StepLocationPreference = ({ formData, setFormData }) => {
   const locations = formData.preferred_locations || { sido_list: [], sigungu_list: [] };
   
+  // 선택된 시도에 해당하는 시군구 목록
+  const availableSigungu = React.useMemo(() => {
+    const selected = locations.sido_list || [];
+    const sigunguSet = new Set();
+    selected.forEach(sido => {
+      const list = SIGUNGU_MAP[sido] || [];
+      list.forEach(sg => sigunguSet.add(sg));
+    });
+    return Array.from(sigunguSet).sort();
+  }, [locations.sido_list]);
+  
   const toggleSido = (sido) => {
     const currentList = locations.sido_list || [];
-    const newList = currentList.includes(sido)
-      ? currentList.filter(s => s !== sido)
-      : [...currentList, sido];
+    let newSidoList;
+    let newSigunguList = locations.sigungu_list || [];
+    
+    if (currentList.includes(sido)) {
+      // 시도 제거 시 해당 시도의 시군구도 제거
+      newSidoList = currentList.filter(s => s !== sido);
+      const removedSigungus = SIGUNGU_MAP[sido] || [];
+      newSigunguList = newSigunguList.filter(sg => !removedSigungus.includes(sg));
+    } else {
+      newSidoList = [...currentList, sido];
+    }
     
     setFormData({
       ...formData,
       preferred_locations: {
         ...locations,
-        sido_list: newList
+        sido_list: newSidoList,
+        sigungu_list: newSigunguList
+      }
+    });
+  };
+  
+  const toggleSigungu = (sigungu) => {
+    const currentList = locations.sigungu_list || [];
+    const newList = currentList.includes(sigungu)
+      ? currentList.filter(s => s !== sigungu)
+      : [...currentList, sigungu];
+    
+    setFormData({
+      ...formData,
+      preferred_locations: {
+        ...locations,
+        sigungu_list: newList
       }
     });
   };
@@ -401,6 +556,7 @@ const StepLocationPreference = ({ formData, setFormData }) => {
         <span className="text-emerald-400">04</span> 희망 지역
       </h2>
       
+      {/* 시/도 선택 */}
       <div>
         <label className={styles.label}>희망 시/도 (복수 선택 가능) *</label>
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 mt-3">
@@ -419,22 +575,48 @@ const StepLocationPreference = ({ formData, setFormData }) => {
                 checked={(locations.sido_list || []).includes(sido)}
                 onChange={() => toggleSido(sido)}
               />
-              <span>{sido}</span>
+              <span>{sido.replace('특별시', '').replace('광역시', '').replace('특별자치시', '').replace('특별자치도', '').replace('도', '')}</span>
             </label>
           ))}
         </div>
       </div>
       
-      <div>
-        <label className={styles.label}>선호 시/군/구 (쉼표로 구분)</label>
-        <input
-          type="text"
-          className={styles.input}
-          placeholder="강남구, 서초구, 성남시"
-          value={(locations.sigungu_list || []).join(', ')}
-          onChange={(e) => updateLocation('sigungu_list', e.target.value.split(',').map(s => s.trim()).filter(Boolean))}
-        />
-      </div>
+      {/* 시/군/구 선택 (선택된 시도가 있을 때만 표시) */}
+      {availableSigungu.length > 0 && (
+        <div>
+          <label className={styles.label}>
+            선호 시/군/구 (선택사항)
+            <span className="ml-2 text-white/50 text-xs">선택하지 않으면 해당 시/도 전체</span>
+          </label>
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-2 mt-3 max-h-60 overflow-y-auto p-2 bg-white/5 rounded-xl">
+            {availableSigungu.map((sigungu) => (
+              <label
+                key={sigungu}
+                className={`flex items-center p-2 rounded-lg cursor-pointer transition-all text-xs ${
+                  (locations.sigungu_list || []).includes(sigungu)
+                    ? 'bg-teal-500/20 border-teal-500 text-teal-300'
+                    : 'bg-white/5 border-white/10 text-white/70'
+                } border hover:bg-white/10`}
+              >
+                <input
+                  type="checkbox"
+                  className="sr-only"
+                  checked={(locations.sigungu_list || []).includes(sigungu)}
+                  onChange={() => toggleSigungu(sigungu)}
+                />
+                <span>{sigungu}</span>
+              </label>
+            ))}
+          </div>
+          
+          {/* 선택된 시군구 표시 */}
+          {(locations.sigungu_list || []).length > 0 && (
+            <div className="mt-2 text-xs text-teal-300">
+              선택됨: {locations.sigungu_list.join(', ')}
+            </div>
+          )}
+        </div>
+      )}
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
@@ -459,17 +641,6 @@ const StepLocationPreference = ({ formData, setFormData }) => {
             <span className="ml-3 text-white">지하철역 인근 선호</span>
           </label>
         </div>
-      </div>
-      
-      <div>
-        <label className={styles.label}>제외할 지역 (있다면)</label>
-        <input
-          type="text"
-          className={styles.input}
-          placeholder="특정 지역 제외하고 싶으면 입력"
-          value={(locations.exclude_areas || []).join(', ')}
-          onChange={(e) => updateLocation('exclude_areas', e.target.value.split(',').map(s => s.trim()).filter(Boolean))}
-        />
       </div>
     </div>
   );
@@ -526,6 +697,19 @@ const StepSpecialQualifications = ({ formData, setFormData }) => {
           onChange={(e) => setFormData({...formData, notes: e.target.value})}
         />
       </div>
+      
+      {/* 최종 요약 */}
+      <div className="p-4 bg-white/5 rounded-xl border border-white/10">
+        <h3 className="text-lg font-semibold text-white mb-3">📋 입력 정보 요약</h3>
+        <div className="text-sm text-white/70 space-y-1">
+          <p>• 이름: {formData.name || '-'}</p>
+          <p>• 가구원: {formData.household_members?.total_count || 1}인</p>
+          <p>• 월소득: {formData.monthly_income ? `${formData.monthly_income.toLocaleString()}만원` : '-'}</p>
+          <p>• 소득분위: {formData.income_level ? `${formData.income_level}분위` : '자동 계산됨'}</p>
+          <p>• 희망지역: {(formData.preferred_locations?.sido_list || []).join(', ') || '-'}</p>
+          <p>• 특수자격: {(formData.special_categories || []).length}개 선택</p>
+        </div>
+      </div>
     </div>
   );
 };
@@ -579,13 +763,7 @@ const ProfileFormExtended = () => {
   const API_BASE = 'http://localhost:8000/api/v1';
   
   // 기존 프로필 로드 (수정 모드)
-  useEffect(() => {
-    if (isEditMode) {
-      fetchProfile();
-    }
-  }, [id]);
-  
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     try {
       const response = await fetch(`${API_BASE}/profiles/${id}`);
       if (response.ok) {
@@ -595,7 +773,13 @@ const ProfileFormExtended = () => {
     } catch (error) {
       console.error('프로필 로드 실패:', error);
     }
-  };
+  }, [id]);
+  
+  useEffect(() => {
+    if (isEditMode) {
+      fetchProfile();
+    }
+  }, [isEditMode, fetchProfile]);
   
   // 유효성 검사
   const validateStep = (step) => {
@@ -611,6 +795,8 @@ const ProfileFormExtended = () => {
         if (!formData.preferred_locations?.sido_list?.length) {
           newErrors.locations = '최소 1개 지역을 선택해주세요';
         }
+        break;
+      default:
         break;
     }
     
@@ -635,31 +821,50 @@ const ProfileFormExtended = () => {
     if (!validateStep(currentStep)) return;
     
     setIsLoading(true);
+    setSaveMessage('');
+    
+    // ✅ 범용 데이터 정제 함수 적용 (모든 빈 값 → null)
+    const cleanedData = cleanData(formData);
+    
     try {
       const url = isEditMode 
         ? `${API_BASE}/profiles/${id}`
         : `${API_BASE}/profiles`;
       
+      console.log('저장 요청:', url, cleanedData);
+      
       const response = await fetch(url, {
         method: isEditMode ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(cleanedData),
       });
       
+      console.log('응답 상태:', response.status);
+      
       if (response.ok) {
-        const result = await response.json();
         setSaveMessage('✅ 프로필이 저장되었습니다!');
         
-        // 2초 후 목록으로 이동
         setTimeout(() => {
-          navigate('/profiles');
+          navigate('/profile');
         }, 2000);
       } else {
-        const error = await response.json();
-        setSaveMessage(`❌ 저장 실패: ${error.detail || '서버 오류'}`);
+        let errorMessage = '서버 오류';
+        try {
+          const errorData = await response.json();
+          // 상세 에러 메시지 추출
+          if (errorData.detail && Array.isArray(errorData.detail)) {
+            errorMessage = errorData.detail.map(e => `${e.loc?.join('.')}: ${e.msg}`).join('\n');
+          } else {
+            errorMessage = errorData.detail || JSON.stringify(errorData);
+          }
+        } catch (e) {
+          errorMessage = `HTTP ${response.status} 오류`;
+        }
+        setSaveMessage(`❌ 저장 실패:\n${errorMessage}`);
       }
     } catch (error) {
-      setSaveMessage(`❌ 네트워크 오류: ${error.message}`);
+      console.error('저장 에러:', error);
+      setSaveMessage(`❌ 서버 연결 실패: 백엔드 서버가 실행 중인지 확인하세요`);
     } finally {
       setIsLoading(false);
     }
@@ -727,7 +932,7 @@ const ProfileFormExtended = () => {
           
           {/* 저장 메시지 */}
           {saveMessage && (
-            <div className={`mt-6 p-4 rounded-xl text-center ${
+            <div className={`mt-6 p-4 rounded-xl text-center whitespace-pre-line ${
               saveMessage.includes('✅') ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'
             }`}>
               {saveMessage}

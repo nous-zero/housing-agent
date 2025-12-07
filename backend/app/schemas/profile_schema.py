@@ -270,3 +270,6 @@ class ProfileSummaryForAI(BaseModel):
             minor_count=household.minor_count,
             preferred_regions=locations.sido_list,
         )
+
+# 기존 코드와 호환을 위한 alias
+ProfileList = ProfileListResponse
