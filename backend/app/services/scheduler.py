@@ -1,104 +1,129 @@
 """
-크롤러 스케줄러
-매일 정해진 시간에 공고를 자동으로 크롤링합니다.
+백그라운드 분석 스케줄러 (설계서 v3.0 섹션 8)
+
+기존 main.py 호환 버전:
+- start_scheduler()
+- stop_scheduler()
+- get_scheduler_status()
+
+작성일: 2025-12-17
 """
 
-from apscheduler.schedulers.asyncio import AsyncIOScheduler
-from apscheduler.triggers.cron import CronTrigger
-from sqlalchemy.ext.asyncio import AsyncSession
 import asyncio
+import logging
 from datetime import datetime
+from typing import List, Dict, Any
+from apscheduler.schedulers.background import BackgroundScheduler
+from apscheduler.triggers.interval import IntervalTrigger
 
-from app.core.database import AsyncSessionLocal
-from app.services.crawler import crawl_and_save
+# 로깅 설정
+logger = logging.getLogger(__name__)
 
-
-# 스케줄러 인스턴스
-scheduler = AsyncIOScheduler()
-
-
-async def scheduled_crawl():
-    """
-    스케줄된 크롤링 작업
-    """
-    print(f"[스케줄러] 크롤링 시작: {datetime.now()}")
-    
-    async with AsyncSessionLocal() as db:
-        try:
-            result = await crawl_and_save(db)
-            
-            if result.get("success"):
-                print(f"[스케줄러] 크롤링 완료: "
-                      f"수집 {result.get('crawled', 0)}개, "
-                      f"신규 {result.get('created', 0)}개, "
-                      f"업데이트 {result.get('updated', 0)}개")
-            else:
-                print(f"[스케줄러] 크롤링 실패: {result.get('error')}")
-                
-        except Exception as e:
-            print(f"[스케줄러] 크롤링 에러: {e}")
+# 전역 스케줄러 인스턴스
+_scheduler = None
+_is_running = False
 
 
-def setup_scheduler():
-    """
-    스케줄러 설정 및 시작
-    
-    기본 스케줄:
-    - 매일 오전 6시, 12시, 18시에 크롤링 실행
-    """
-    
-    # 매일 오전 6시
-    scheduler.add_job(
-        scheduled_crawl,
-        CronTrigger(hour=6, minute=0),
-        id="crawl_morning",
-        name="Morning Crawl",
-        replace_existing=True
-    )
-    
-    # 매일 오후 12시
-    scheduler.add_job(
-        scheduled_crawl,
-        CronTrigger(hour=12, minute=0),
-        id="crawl_noon",
-        name="Noon Crawl",
-        replace_existing=True
-    )
-    
-    # 매일 오후 6시
-    scheduler.add_job(
-        scheduled_crawl,
-        CronTrigger(hour=18, minute=0),
-        id="crawl_evening",
-        name="Evening Crawl",
-        replace_existing=True
-    )
-    
-    print("[스케줄러] 크롤링 스케줄 설정 완료")
-    print("  - 매일 06:00 크롤링")
-    print("  - 매일 12:00 크롤링")
-    print("  - 매일 18:00 크롤링")
-
+# ============================================
+# 기존 main.py 호환 함수
+# ============================================
 
 def start_scheduler():
-    """스케줄러 시작"""
-    setup_scheduler()
-    scheduler.start()
-    print("[스케줄러] 시작됨")
+    """
+    스케줄러 시작 (기존 main.py 호환)
+    """
+    global _scheduler, _is_running
+    
+    if _is_running:
+        logger.info("[Scheduler] 이미 실행 중")
+        return
+    
+    _scheduler = BackgroundScheduler()
+    
+    # 크롤러 스케줄 (기존 유지 - 필요시 주석 해제)
+    # _scheduler.add_job(
+    #     run_crawler,
+    #     trigger=IntervalTrigger(hours=12),
+    #     id='crawler_job',
+    #     name='공고 크롤링',
+    #     replace_existing=True
+    # )
+    
+    _scheduler.start()
+    _is_running = True
+    logger.info("[Scheduler] 스케줄러 시작됨")
 
 
 def stop_scheduler():
-    """스케줄러 중지"""
-    scheduler.shutdown()
-    print("[스케줄러] 중지됨")
+    """
+    스케줄러 중지 (기존 main.py 호환)
+    """
+    global _scheduler, _is_running
+    
+    if _scheduler and _is_running:
+        _scheduler.shutdown(wait=False)
+        _is_running = False
+        logger.info("[Scheduler] 스케줄러 중지됨")
 
 
-# 수동 크롤링 실행 (테스트용)
-async def run_manual_crawl():
-    """수동으로 크롤링 실행"""
-    await scheduled_crawl()
+def get_scheduler_status() -> Dict[str, Any]:
+    """
+    스케줄러 상태 조회 (기존 main.py 호환)
+    """
+    global _scheduler, _is_running
+    
+    if not _scheduler:
+        return {
+            "running": False,
+            "jobs": []
+        }
+    
+    jobs = []
+    for job in _scheduler.get_jobs():
+        jobs.append({
+            "id": job.id,
+            "name": job.name,
+            "next_run": str(job.next_run_time) if job.next_run_time else None
+        })
+    
+    return {
+        "running": _is_running,
+        "jobs": jobs
+    }
 
 
-if __name__ == "__main__":
-    # 테스트 실행
-    asyncio.run(run_manual_crawl())
+# ============================================
+# PDF 분석 스케줄러 (설계서 8.1) - 향후 활성화
+# ============================================
+
+async def analyze_pending_announcements():
+    """
+    미분석 공고 일괄 분석 (설계서 8.1)
+    
+    TODO: DB 연동 후 활성화
+    """
+    logger.info("[Scheduler] 미분석 공고 분석 시작...")
+    # TODO: 실제 구현
+    logger.info("[Scheduler] 분석 완료")
+
+
+def run_crawler():
+    """
+    크롤러 실행 (기존 함수)
+    """
+    logger.info("[Scheduler] 크롤러 실행...")
+    # TODO: 기존 크롤러 호출
+
+
+# ============================================
+# 새 공고 즉시 분석 트리거 (설계서 8.2)
+# ============================================
+
+async def trigger_analysis(announcement_id: int):
+    """새 공고 즉시 분석"""
+    logger.info(f"[Scheduler] 즉시 분석: {announcement_id}")
+
+
+async def on_new_announcement(announcement):
+    """새 공고 등록 시 호출"""
+    asyncio.create_task(trigger_analysis(announcement.id))

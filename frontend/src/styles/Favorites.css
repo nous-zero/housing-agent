@@ -1,0 +1,265 @@
+/**
+ * Favorites.css
+ * 즐겨찾기 페이지 스타일
+ * 
+ * 작성일: 2025-12-15
+ * 저장 경로: C:\Project\housing-agent\frontend\src\styles\Favorites.css
+ */
+
+.favorites-page {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.favorites-page h1 {
+  text-align: center;
+  margin-bottom: 24px;
+  color: #1f2937;
+}
+
+/* 헤더 */
+.favorites-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding: 16px;
+  background: #f9fafb;
+  border-radius: 12px;
+}
+
+.favorites-header .count {
+  font-size: 16px;
+  color: #4b5563;
+}
+
+.favorites-header .actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.favorites-header select {
+  padding: 8px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.clear-btn {
+  padding: 8px 16px;
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.clear-btn:hover {
+  background: #fee2e2;
+}
+
+/* 빈 상태 */
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  background: #f9fafb;
+  border-radius: 16px;
+}
+
+.empty-icon {
+  font-size: 64px;
+  margin-bottom: 16px;
+}
+
+.empty-state h2 {
+  margin: 0 0 8px 0;
+  color: #4b5563;
+  font-size: 20px;
+}
+
+.empty-state p {
+  margin: 0 0 24px 0;
+  color: #9ca3af;
+}
+
+.browse-btn {
+  display: inline-block;
+  padding: 12px 24px;
+  background: #10b981;
+  color: white;
+  text-decoration: none;
+  border-radius: 8px;
+  font-weight: 500;
+  transition: background 0.2s;
+}
+
+.browse-btn:hover {
+  background: #059669;
+}
+
+/* 즐겨찾기 리스트 */
+.favorites-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.favorite-card {
+  display: flex;
+  align-items: stretch;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  overflow: hidden;
+  transition: all 0.2s;
+}
+
+.favorite-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+}
+
+.favorite-card.expired {
+  opacity: 0.6;
+}
+
+.favorite-card.urgent {
+  border-left: 4px solid #ef4444;
+}
+
+.favorite-card.soon {
+  border-left: 4px solid #f59e0b;
+}
+
+.card-main {
+  flex: 1;
+}
+
+.card-link {
+  display: block;
+  padding: 16px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.card-badges {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.badge.expired {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.badge.urgent {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.badge.soon {
+  background: #fffbeb;
+  color: #d97706;
+}
+
+.badge.국민임대 { background: #dbeafe; color: #1e40af; }
+.badge.행복주택 { background: #fef3c7; color: #92400e; }
+.badge.공공임대 { background: #e0e7ff; color: #3730a3; }
+.badge.영구임대 { background: #fce7f3; color: #9d174d; }
+.badge.전세임대 { background: #d1fae5; color: #065f46; }
+.badge.공공분양 { background: #fee2e2; color: #991b1b; }
+.badge.분양주택 { background: #ffedd5; color: #9a3412; }
+.badge.매입임대 { background: #f3e8ff; color: #6b21a8; }
+
+.favorite-card h3 {
+  margin: 0 0 8px 0;
+  font-size: 16px;
+  color: #1f2937;
+  line-height: 1.4;
+}
+
+.card-info {
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.card-info p {
+  margin: 4px 0;
+}
+
+/* 삭제 버튼 */
+.remove-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  background: #f9fafb;
+  border: none;
+  border-left: 1px solid #e5e7eb;
+  color: #9ca3af;
+  font-size: 18px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.remove-btn:hover {
+  background: #fef2f2;
+  color: #ef4444;
+}
+
+/* 마감 임박 알림 */
+.urgent-notice {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+  padding: 12px 24px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+/* 반응형 */
+@media (max-width: 768px) {
+  .favorites-header {
+    flex-direction: column;
+    gap: 12px;
+    align-items: stretch;
+  }
+  
+  .favorites-header .actions {
+    justify-content: space-between;
+  }
+  
+  .favorite-card h3 {
+    font-size: 14px;
+  }
+}

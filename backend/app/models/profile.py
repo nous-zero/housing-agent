@@ -1,14 +1,17 @@
 """
 사용자 프로필 DB 모델
 - 새 테이블 구조 (2025-12-07 수정)
-- 18개 컬럼
+- 20개 컬럼 (2025-12-16 추가: homeless_period_years, marital_status)
 
 📄 파일명: profile.py
 📂 저장 경로: C:\Project\housing-agent\backend\app\models\
 📍 전체 경로: C:\Project\housing-agent\backend\app\models\profile.py
 
-수정일: 2025-12-07
-수정내용: 새 스키마에 맞게 전면 수정
+수정일: 2025-12-16
+수정내용: 
+  - homeless_period_years (무주택 기간) 컬럼 추가
+  - marital_status (혼인 상태) 컬럼 추가
+  - to_dict()에 새 필드 추가
 """
 
 from sqlalchemy import Column, Integer, String, Boolean, Date, DateTime, Text, ARRAY
@@ -47,6 +50,12 @@ class Profile(Base):
     # ===== 주택 관련 =====
     housing_status = Column(String(20), default="homeless", nullable=True)  # homeless/owner/renter
     subscription_months = Column(Integer, nullable=True)  # 청약통장 가입 개월수
+    
+    # ===== 무주택 기간 (2025-12-16 추가) =====
+    homeless_period_years = Column(Integer, default=0, nullable=True)  # 무주택 기간 (년)
+    
+    # ===== 혼인 상태 (2025-12-16 추가) =====
+    marital_status = Column(String(20), default="single", nullable=True)  # single/married
     
     # ===== 가구원 정보 (JSON) =====
     # {
@@ -120,6 +129,8 @@ class Profile(Base):
             "total_assets": self.total_assets,
             "housing_status": self.housing_status,
             "subscription_months": self.subscription_months,
+            "homeless_period_years": self.homeless_period_years,  # 2025-12-16 추가
+            "marital_status": self.marital_status,  # 2025-12-16 추가
             "household_members": self.household_members,
             "marriage_date": self.marriage_date.isoformat() if self.marriage_date else None,
             "preferred_locations": self.preferred_locations,

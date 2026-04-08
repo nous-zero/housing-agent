@@ -1,5 +1,8 @@
+# -*- coding: utf-8 -*-
 """
 공고 API 엔드포인트
+수정일: 2025-12-10
+수정내용: crawl_and_save 호출 시 service_key 전달 추가
 """
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -9,6 +12,7 @@ from typing import Optional, List
 from datetime import date
 
 from app.core.database import get_db
+from app.core.config import settings  # 추가: settings import
 from app.models.announcement import Announcement
 from app.services.crawler import LHAnnouncementCrawler, AnnouncementService, crawl_and_save
 from pydantic import BaseModel
@@ -79,6 +83,10 @@ class CrawlResponse(BaseModel):
     updated: Optional[int] = None
     skipped: Optional[int] = None
     error: Optional[str] = None
+    # 추가: 상세 결과
+    lh: Optional[dict] = None
+    sh: Optional[dict] = None
+    myhome: Optional[dict] = None
 
 
 # ============ API 엔드포인트 ============
@@ -230,28 +238,43 @@ async def run_crawler(
     db: AsyncSession = Depends(get_db)
 ):
     """
-    마이홈포털에서 공고를 크롤링하여 DB에 저장합니다.
+    LH/SH에서 공고를 크롤링하여 DB에 저장합니다.
     
-    - 현재 모집 중인 공고를 가져옵니다
+    - LH 분양임대공고문 API: 전국 공고 수집
+    - SH 서울주택도시공사: 서울 공고 수집
     - 중복된 공고는 업데이트됩니다
     - 새로운 공고는 추가됩니다
     """
     try:
-        result = await crawl_and_save(db)
+        # 수정: service_key 전달
+        service_key = getattr(settings, 'DATA_GO_KR_API_KEY', None)
+        
+        if not service_key:
+            return CrawlResponse(
+                success=False,
+                error="API 키가 설정되지 않았습니다. .env 파일의 DATA_GO_KR_API_KEY를 확인하세요."
+            )
+        
+        result = await crawl_and_save(db, service_key=service_key)
         
         if result.get("success"):
             return CrawlResponse(
                 success=True,
                 message="크롤링이 완료되었습니다",
-                crawled=result.get("crawled", 0),
-                created=result.get("created", 0),
-                updated=result.get("updated", 0),
-                skipped=result.get("skipped", 0)
+                crawled=result.get("total_created", 0) + result.get("total_updated", 0),
+                created=result.get("total_created", 0),
+                updated=result.get("total_updated", 0),
+                lh=result.get("lh"),
+                sh=result.get("sh"),
+                myhome=result.get("myhome")
             )
         else:
             return CrawlResponse(
                 success=False,
-                error=result.get("error", "알 수 없는 오류")
+                error=result.get("error", "알 수 없는 오류"),
+                lh=result.get("lh"),
+                sh=result.get("sh"),
+                myhome=result.get("myhome")
             )
             
     except Exception as e:
@@ -274,5 +297,7 @@ async def get_rental_types():
             {"code": "06", "name": "공공분양"},
             {"code": "07", "name": "신혼희망타운"},
             {"code": "08", "name": "공공지원민간임대"},
+            {"code": "09", "name": "전세임대"},
+            {"code": "10", "name": "매입임대"},
         ]
     }

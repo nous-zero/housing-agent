@@ -1,0 +1,411 @@
+/**
+ * Calendar.css
+ * 청약 일정 캘린더 스타일
+ * 
+ * 작성일: 2025-12-15
+ * 저장 경로: C:\Project\housing-agent\frontend\src\styles\Calendar.css
+ */
+
+.calendar-page {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.calendar-page h1 {
+  text-align: center;
+  margin-bottom: 24px;
+  color: #1f2937;
+}
+
+/* 캘린더 헤더 */
+.calendar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.nav-btn {
+  padding: 8px 16px;
+  background: #f3f4f6;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.2s;
+}
+
+.nav-btn:hover {
+  background: #e5e7eb;
+}
+
+.current-month {
+  text-align: center;
+}
+
+.current-month .year {
+  display: block;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.current-month .month {
+  display: block;
+  font-size: 24px;
+  font-weight: bold;
+  color: #1f2937;
+}
+
+.today-btn {
+  display: block;
+  margin: 0 auto 16px;
+  padding: 8px 20px;
+  background: #10b981;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.today-btn:hover {
+  background: #059669;
+}
+
+/* 범례 */
+.legend {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin-bottom: 16px;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.legend .dot.deadline {
+  background: #ef4444;
+}
+
+.legend .dot.start {
+  background: #10b981;
+}
+
+/* 캘린더 */
+.calendar {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+
+.calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  background: #f9fafb;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.weekday {
+  padding: 12px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 14px;
+  color: #4b5563;
+}
+
+.weekday.sunday {
+  color: #ef4444;
+}
+
+.weekday.saturday {
+  color: #3b82f6;
+}
+
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.calendar-day {
+  min-height: 80px;
+  padding: 8px;
+  border-right: 1px solid #f3f4f6;
+  border-bottom: 1px solid #f3f4f6;
+  cursor: pointer;
+  position: relative;
+  transition: background 0.2s;
+}
+
+.calendar-day:hover:not(.empty) {
+  background: #f0fdf4;
+}
+
+.calendar-day.empty {
+  background: #fafafa;
+  cursor: default;
+}
+
+.calendar-day.today {
+  background: #ecfdf5;
+}
+
+.calendar-day.today .day-number {
+  background: #10b981;
+  color: white;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.calendar-day.selected {
+  background: #d1fae5;
+  border: 2px solid #10b981;
+}
+
+.calendar-day.sunday .day-number {
+  color: #ef4444;
+}
+
+.calendar-day.saturday .day-number {
+  color: #3b82f6;
+}
+
+.day-number {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.event-dot {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.event-dot.deadline {
+  background: #ef4444;
+}
+
+.event-dot.start {
+  background: #10b981;
+}
+
+.event-count {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: #10b981;
+  color: white;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 10px;
+}
+
+/* 선택된 날짜 정보 */
+.selected-date-info {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  padding: 20px;
+  margin-bottom: 24px;
+}
+
+.selected-date-info h2 {
+  margin: 0 0 16px 0;
+  font-size: 18px;
+  color: #1f2937;
+}
+
+.event-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.event-card {
+  display: block;
+  padding: 16px;
+  background: #f9fafb;
+  border-radius: 8px;
+  text-decoration: none;
+  color: inherit;
+  transition: all 0.2s;
+}
+
+.event-card:hover {
+  background: #f0fdf4;
+  transform: translateX(4px);
+}
+
+.event-header {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.event-card h3 {
+  margin: 0 0 8px 0;
+  font-size: 16px;
+  color: #1f2937;
+}
+
+.event-card p {
+  margin: 4px 0;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.no-events {
+  text-align: center;
+  color: #9ca3af;
+  padding: 20px;
+}
+
+/* 배지 */
+.badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.badge.deadline {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.badge.start {
+  background: #f0fdf4;
+  color: #16a34a;
+}
+
+.badge.국민임대 { background: #dbeafe; color: #1e40af; }
+.badge.행복주택 { background: #fef3c7; color: #92400e; }
+.badge.공공임대 { background: #e0e7ff; color: #3730a3; }
+.badge.영구임대 { background: #fce7f3; color: #9d174d; }
+.badge.전세임대 { background: #d1fae5; color: #065f46; }
+.badge.공공분양 { background: #fee2e2; color: #991b1b; }
+.badge.분양주택 { background: #ffedd5; color: #9a3412; }
+.badge.매입임대 { background: #f3e8ff; color: #6b21a8; }
+
+.badge.small {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
+/* 마감 임박 */
+.upcoming-deadlines {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  padding: 20px;
+}
+
+.upcoming-deadlines h2 {
+  margin: 0 0 16px 0;
+  font-size: 18px;
+  color: #1f2937;
+}
+
+.deadline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.deadline-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  background: #fef2f2;
+  border-radius: 8px;
+  text-decoration: none;
+  color: inherit;
+  transition: all 0.2s;
+}
+
+.deadline-card:hover {
+  background: #fee2e2;
+}
+
+.d-day {
+  background: #ef4444;
+  color: white;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-weight: bold;
+  font-size: 14px;
+  min-width: 50px;
+  text-align: center;
+}
+
+.deadline-info {
+  flex: 1;
+}
+
+.deadline-info h4 {
+  margin: 4px 0;
+  font-size: 14px;
+  color: #1f2937;
+}
+
+.deadline-info p {
+  margin: 0;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.no-deadlines {
+  text-align: center;
+  color: #9ca3af;
+  padding: 20px;
+}
+
+/* 반응형 */
+@media (max-width: 768px) {
+  .calendar-day {
+    min-height: 60px;
+    padding: 4px;
+  }
+  
+  .day-number {
+    font-size: 12px;
+  }
+  
+  .event-count {
+    display: none;
+  }
+  
+  .deadline-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.loading {
+  text-align: center;
+  padding: 40px;
+  color: #6b7280;
+}
